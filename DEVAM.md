@@ -4,7 +4,7 @@ Proje dizini: `/Users/ibrahimyasar/Desktop/mathSpin`
 Depo: https://github.com/ibrahimyasar68/math_spin — yerel `main` ile
 `origin/main` senkron; son push **5 Eyl 2026**, `d9c9253` (İngilizce
 mağaza metni).
-Flutter 3.35.6, null-safe, setState tabanlı. `flutter analyze` temiz, **43 test geçiyor**.
+Flutter 3.47.9, null-safe, setState tabanlı. `flutter analyze` temiz, **44 test geçiyor**.
 
 ## Yapı
 
@@ -196,6 +196,9 @@ Teknik notlar:
   Gradle key.properties yoksa debug'a düşer. `.aab` upload anahtarıyla imzalı
   olduğu doğrulandı (CN="Ibrahim YASAR").
 - **INTERNET izni YOK** — uygulama tamamen çevrimdışı.
+- Yapı araçları (**27 Kas 2026'da yükseltildi**, aşağıdaki nota bak):
+  Gradle **8.14.8**, AGP **8.13.2**, Kotlin **2.3.21**, JVM hedefi 11,
+  derleyen JDK 21 (Android Studio JBR).
 - Yüklenecek paket:
   `build/app/outputs/bundle/release/app-release.aab` (42.1 MB)
 
@@ -265,6 +268,42 @@ Betik kaynaktan **birebir tekrar üretilebilir** (aynı SHA-1). Bir kez çalış
 - Kullanıcıların telefonundaki başlatıcı ikonunun değişmesi için **versionCode
   3 + yeni `.aab`** gerekir; sadece asset değişmesi yetmez.
 
+## Flutter 3.47 yükseltmesi — emülatörde açılmama sorunu (27 Kas 2026)
+
+Makinedeki Flutter 3.35.6'dan **3.47.9**'a yükselmişti; proje artık hiç
+derlenmiyordu, dolayısıyla emülatöre kurulamıyordu. Kod tarafında hata yoktu
+(`flutter analyze` temiz), sorun tamamen Android yapı araçlarındaydı.
+
+Flutter 3.47.9'un **zorunlu alt sınırları** (hepsi projede düşüktü) —
+kaynak: `flutter_tools/gradle/.../DependencyVersionChecker.kt`:
+
+| Araç | Alt sınır | Projede olan | Yapıldı |
+|---|---|---|---|
+| Gradle | 8.14.0 | 8.12 | **8.14.8** |
+| AGP | 8.11.1 | 8.9.1 | **8.13.2** |
+| Kotlin (KGP) | 2.2.20 | 2.1.0 | **2.3.21** |
+
+İkinci hata yükseltmenin kendisinden çıktı: **Kotlin 2.3'ten beri
+`android { kotlinOptions { jvmTarget = ... } }` derlemeyi kırıyor.** Blok
+kaldırıldı, yerine `app/build.gradle.kts` sonunda üst düzey
+`kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_11) } }` kondu
+(`org.jetbrains.kotlin.gradle.dsl.JvmTarget` import'u gerekir).
+
+**AGP 9'a bilerek geçilmedi.** Flutter'ın yeni proje şablonu artık Gradle
+9.3.1 / AGP 9.1.0 / Kotlin 2.4.0 kullanıyor ve yapı bu yüzden iki *uyarı*
+basıyor (Gradle < 9.1.0, AGP < 9.0.1 "desteği yakında kalkacak"). Uyarılar
+derlemeyi engellemiyor. AGP 9 yeni DSL'e zorluyor; `gradle.properties`'teki
+`android.newDsl=false` ve `android.builtInKotlin=false` (ikisini de Flutter
+migrator ekledi) şimdilik eski DSL'i koruyor. Sıradaki Flutter yükseltmesinde
+bu geçiş ayrı bir iş olarak yapılmalı.
+
+Flutter migrator'ın kendiliğinden eklediği diğer değişiklik:
+`analysis_options.yaml`'a `build/`, `android/`, `ios/` dışlamaları.
+
+Doğrulandı: `flutter analyze` temiz · 44 test geçiyor · debug ve release
+APK'ları derleniyor · emülatöre kurulup açıldı, onboarding → ana ekran →
+çark → doğru cevap → konfeti → soru 2/5 akışı çalışıyor, logcat'te hata yok.
+
 ## Oturumda öğrenilen tuzaklar
 
 - **`adb install` sessizce başarısız olabiliyor** (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`
@@ -280,6 +319,14 @@ Betik kaynaktan **birebir tekrar üretilebilir** (aynı SHA-1). Bir kez çalış
 - **Worktree'de `android/key.properties` yok** (gitignore'da). Worktree içinde
   `flutter build appbundle --release` çalıştırılırsa yapı sessizce **debug**
   imzasına düşer ve Play reddeder. Yayın yapıları ana dizinde alınmalı.
+- **Flutter yükseltmesi sessizce yapıyı kırar.** `flutter analyze` ve
+  `flutter test` tertemiz geçerken Android derlemesi hiç başlamayabilir;
+  araç sürümü denetimi Gradle adımında çalışıyor. Yükseltme sonrası ilk iş
+  `flutter build apk --debug` denemek.
+- **Depodaki her dosya birden "değişmiş" görünürse** içeriğe bakma, izin
+  bitidir (644 → 755; `git diff --stat` 0 ekleme/0 silme gösterir). Dönüşü:
+  `git diff --summary | grep '100644 => 100755' | sed 's/.*100755 //' |
+  tr '\n' '\0' | xargs -0 chmod 644`
 - Oyun ekranı koordinatları (1080×2400 emülatör): klavye satırları
   y≈1537/1710/1880/2050, sütunlar x≈207/540/872, **TAMAM ve ÇEVİR aynı yerde:
   y≈2245** (ÇEVİR eskiden 2040'taydı, aynı hizaya alındı).
