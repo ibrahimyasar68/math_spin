@@ -4,7 +4,7 @@ Proje dizini: `/Users/ibrahimyasar/Desktop/mathSpin`
 Depo: https://github.com/ibrahimyasar68/math_spin — yerel `main` ile
 `origin/main` senkron; son push **5 Eyl 2026**, `d9c9253` (İngilizce
 mağaza metni).
-Flutter 3.47.9, null-safe, setState tabanlı. `flutter analyze` temiz, **44 test geçiyor**.
+Flutter 3.47.9, null-safe, setState tabanlı. `flutter analyze` temiz, **47 test geçiyor**.
 
 ## Yapı
 
@@ -202,6 +202,44 @@ Teknik notlar:
 - Yüklenecek paket:
   `build/app/outputs/bundle/release/app-release.aab` (42.1 MB)
 
+## iOS (2 Ara 2026'da çalışır duruma getirildi)
+
+iOS klasörü o güne kadar Flutter'ın dokunulmamış varsayılanıydı; hiç
+derlenmemişti. Artık **simülatörde çalışıyor**. Oyun kodu zaten platformdan
+bağımsızdı, değişen tek şey iOS yapılandırması oldu.
+
+- **Bundle kimliği: `com.iylabs.mathspin`** — Android ile aynı. Eskiden
+  `com.example.mathspin` idi; `com.example` ile App Store'a yükleme yapılamaz.
+- Görünen ad **MathSpin** (`CFBundleDisplayName` + `CFBundleName`; eskiden
+  "Mathspin" / "mathspin").
+- **Minimum iOS 15.0** (Flutter 3.47 ilk derlemede 13.0'dan yükseltti).
+- **UIScene yaşam döngüsüne geçildi**: `Info.plist`'e `UIApplicationSceneManifest`,
+  `AppDelegate` artık `FlutterImplicitEngineDelegate`. İkisini de Flutter
+  kendiliğinden yaptı.
+- **Bağımlılıklar Swift Package Manager ile** çözülüyor; **Podfile üretilmedi**.
+  CocoaPods 1.17.0 kurulu ama kullanılmıyor.
+- **Ses için ek ayar gerekmedi.** audioplayers'ın iOS varsayılan kategorisi
+  zaten `playback` (paket kaynağından doğrulandı), yani telefon sessizdeyken
+  de efektler çalıyor. `AudioContext` ayarlamaya gerek yok.
+- İkonlar yerinde; 1024'lük App Store ikonu alfasız (`remove_alpha_ios: true`).
+- Yönlendirme `main.dart`'taki `SystemChrome` ile dikeye kilitli, Android'le
+  aynı. `Info.plist` hâlâ yatayı da listeliyor ama Dart kilidi baskın geliyor.
+
+```bash
+flutter build ios --simulator --debug       # simülatör
+xcrun simctl install booted build/ios/iphonesimulator/Runner.app
+xcrun simctl launch booted com.iylabs.mathspin
+```
+
+**Henüz yapılmayanlar** (gerçek cihaz ve App Store için):
+1. **Apple Developer hesabı** (yıllık 99 USD) ve Xcode'da imzalama ekibi
+   seçimi. Bunlar olmadan `flutter build ipa` çalışmaz; simülatör imza
+   istemediği için buraya kadar gelinebildi.
+2. Gerçek iPhone'da test — simülatörde ses ve dokunma gerçek cihazdaki gibi
+   davranmayabilir.
+3. App Store Connect kaydı, gizlilik beyanı (Android'deki gibi "veri
+   toplanmıyor"), ekran görüntüleri.
+
 ## Google Play Console durumu
 
 **Tamamlananlar**
@@ -327,6 +365,10 @@ APK'ları derleniyor · emülatöre kurulup açıldı, onboarding → ana ekran 
   bitidir (644 → 755; `git diff --stat` 0 ekleme/0 silme gösterir). Dönüşü:
   `git diff --summary | grep '100644 => 100755' | sed 's/.*100755 //' |
   tr '\n' '\0' | xargs -0 chmod 644`
+- **Pixel 6 emülatörü yanıltıcı geniş: 411 pt.** (1080 px / 2.625 yoğunluk.)
+  iPhone'lar 390, yaygın Android telefonlar 360 pt. Yalnız bu emülatörde
+  bakılan bir yerleşim, gerçek telefonların çoğunda taşabilir — avatar satırı
+  tam olarak böyle kaçmıştı. Dar ekran testleri 360/390/411 üçlüsünü deniyor.
 - Oyun ekranı koordinatları (1080×2400 emülatör): klavye satırları
   y≈1537/1710/1880/2050, sütunlar x≈207/540/872, **TAMAM ve ÇEVİR aynı yerde:
   y≈2245** (ÇEVİR eskiden 2040'taydı, aynı hizaya alındı).
