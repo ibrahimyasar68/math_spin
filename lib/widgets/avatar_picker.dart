@@ -4,6 +4,16 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/avatar_store.dart';
 import 'mascot.dart';
 
+/// Avatar kutusunun sığabildiği en büyük ve en küçük kenarı. Alt sınır
+/// Material'ın 48 pt'lik dokunma hedefi; altına inilmez, onun yerine Wrap
+/// devreye girip alt satıra taşar.
+/// Avatar satırını testlerden bulmak için.
+const Key avatarRowKey = Key('avatar-row');
+
+const double _chipMaxSize = 54;
+const double _chipMinSize = 48;
+const double _chipSpacing = 8;
+
 /// Avatarı değiştirmek için yatay seçim satırı.
 class AvatarPicker extends StatelessWidget {
   /// Üstte "Avatarını seç" başlığı gösterilsin mi? (Ayarlar kartında kapalı.)
@@ -30,20 +40,32 @@ class AvatarPicker extends StatelessWidget {
         ],
         ValueListenableBuilder<int>(
           valueListenable: store.selectedIndex,
-          // Wrap: avatar sayısı arttığında dar ekranda taşmak yerine alt
-          // satıra iner; dokunma hedefleri küçülmez.
-          builder: (context, selected, _) => Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (var i = 0; i < mascotSkins.length; i++)
-                _AvatarChip(
-                  skin: mascotSkins[i],
-                  selected: i == selected,
-                  onTap: () => store.select(i),
-                ),
-            ],
+          builder: (context, selected, _) => LayoutBuilder(
+            builder: (context, constraints) {
+              // Avatarlar tek satırda kalsın: sığdığı kadar büyük, gerekirse
+              // dokunma hedefi alt sınırına (48) kadar küçülerek. 390 pt'lik
+              // iPhone'da kutular tam boyda kalır, 360 pt'lik telefonlarda
+              // birkaç piksel incelerek beşi yan yana tutar.
+              final n = mascotSkins.length;
+              final fit =
+                  (constraints.maxWidth - (n - 1) * _chipSpacing) / n;
+              final size = fit.clamp(_chipMinSize, _chipMaxSize);
+              return Wrap(
+                key: avatarRowKey,
+                alignment: WrapAlignment.center,
+                spacing: _chipSpacing,
+                runSpacing: _chipSpacing,
+                children: [
+                  for (var i = 0; i < n; i++)
+                    _AvatarChip(
+                      skin: mascotSkins[i],
+                      selected: i == selected,
+                      size: size,
+                      onTap: () => store.select(i),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ],
@@ -54,25 +76,30 @@ class AvatarPicker extends StatelessWidget {
 class _AvatarChip extends StatelessWidget {
   final MascotSkin skin;
   final bool selected;
+  final double size;
   final VoidCallback onTap;
 
   const _AvatarChip({
     required this.skin,
     required this.selected,
+    required this.size,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Kutu küçülürse içindeki maskot ve köşe yuvarlaklığı da aynı oranda
+    // küçülsün; görünüm her boyda aynı kalır.
+    final scale = size / _chipMaxSize;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        width: 54,
-        height: 54,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: selected ? 0.18 : 0.06),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(16 * scale),
           border: Border.all(
             color: selected ? Colors.white : Colors.white24,
             width: selected ? 3 : 1.5,
@@ -88,7 +115,7 @@ class _AvatarChip extends StatelessWidget {
         ),
         child: Center(
           child: CustomPaint(
-            size: const Size(34, 34),
+            size: Size(34 * scale, 34 * scale),
             painter: _MiniMascotPainter(skin: skin),
           ),
         ),
