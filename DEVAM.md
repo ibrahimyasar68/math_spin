@@ -373,6 +373,37 @@ APK'ları derleniyor · emülatöre kurulup açıldı, onboarding → ana ekran 
   y≈1537/1710/1880/2050, sütunlar x≈207/540/872, **TAMAM ve ÇEVİR aynı yerde:
   y≈2245** (ÇEVİR eskiden 2040'taydı, aynı hizaya alındı).
 
+## Depo temizliği (3 Ara 2026)
+
+- **`android/build/reports/problems/problems-report.html` ilk kommitten beri
+  takip ediliyordu.** Gradle bu raporu her Android derlemesinde yeniden
+  üretiyor, bu yüzden her derlemeden sonra `git status` kirli görünüyordu.
+  Takipten çıkarıldı; `android/.gitignore`'a `/build` ve `/.kotlin` eklendi.
+  Kök `.gitignore`'daki `/build/` **sadece kök klasörü** kapsıyor — alt
+  platform klasörleri kendi `.gitignore`'larına muhtaç.
+- **`cupertino_icons` kaldırıldı**: Flutter şablonundan kalmaydı, kodda ne
+  `CupertinoIcons` ne de `package:flutter/cupertino` kullanılıyordu.
+- **Yazı tiplerinin hiçbiri silinemez.** `assets/google_fonts/` klasörü
+  `google_fonts` paketine ada göre eşleşiyor ve `main.dart`'ta
+  `allowRuntimeFetching = false` ayarlı — eksik bir ağırlık sessizce
+  varsayılan fonta düşer, test de yakalamaz. Baloo2-Regular (w400) gerçekten
+  kullanımda: `game_screen.dart:987` `GoogleFonts.baloo2()` çağrısını
+  `fontWeight` vermeden yapıyor. Nunito'nun diğer ağırlıklarını
+  `main.dart`'taki `nunitoTextTheme` tüketiyor.
+
+### Disk
+
+Proje klasörü 5,1 GB'a çıkmıştı; tamamı yeniden üretilebilir derleme
+önbelleğiydi (kaynak + varlıklar ~19 MB). Dağılım: worktree'nin `build/`
+3,3 GB (iOS derlemesi), ana dizin `build/` 1,5 GB, iki `.dart_tool` 292 MB,
+`android/.gradle` 19 MB. **iOS derlemesi diski doldurup oturumu kilitleyebilir.**
+Temizlik:
+
+```bash
+rm -rf build .dart_tool android/.gradle android/.kotlin
+git worktree list   # bitmiş worktree'leri: git worktree remove --force <yol>
+```
+
 ## Komutlar
 
 ```bash
